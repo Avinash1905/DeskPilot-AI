@@ -1,0 +1,46 @@
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+    image: deskpilot-ai:local
+    container_name: deskpilot-api
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      DESKPILOT_WORKSPACE_ROOT: /app/workspace
+      DESKPILOT_LOG_LEVEL: info
+    volumes:
+      - deskpilot_workspace:/app/workspace
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  ui:
+    image: node:22-alpine
+    container_name: deskpilot-ui
+    profiles: ["ui"]
+    working_dir: /app
+    command: sh -c "npm ci && npm run dev -- --host 0.0.0.0"
+    environment:
+      VITE_API_URL: http://localhost:8000
+    ports:
+      - "5173:5173"
+    volumes:
+      - ../frontend:/app
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  deskpilot_workspace:
