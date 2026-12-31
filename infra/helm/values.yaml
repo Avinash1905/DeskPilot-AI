@@ -1,0 +1,55 @@
+replicaCount: 2
+
+image:
+  repository: ghcr.io/deskpilot-ai/deskpilot-api
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8000
+
+ingress:
+  enabled: false
+  className: nginx
+  hosts:
+    - host: deskpilot.local
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+env:
+  DESKPILOT_WORKSPACE_ROOT: /app/workspace
+  DESKPILOT_LOG_LEVEL: info
+
+safety:
+  dryRunDefault: false
+  rateLimitCapacity: 120
+  rateLimitRefillPerSecond: 2
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 75
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  fsGroup: 1000
+
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
